@@ -10,11 +10,11 @@ import torch
 
 
 class RandomResizedCrop(object):
-    '''
+    """
     size should be a tuple of (H, W)
-    '''
+    """
 
-    def __init__(self, scales=(0.5, 1.), size=(384, 384)):
+    def __init__(self, scales=(0.5, 1.0), size=(384, 384)):
         self.scales = scales
         self.size = size
 
@@ -22,7 +22,7 @@ class RandomResizedCrop(object):
         if self.size is None:
             return im_lb
 
-        im, lb = im_lb['im'], im_lb['lb']
+        im, lb = im_lb["im"], im_lb["lb"]
         assert im.shape[:2] == lb.shape[:2]
 
         crop_h, crop_w = self.size
@@ -31,7 +31,8 @@ class RandomResizedCrop(object):
         im = cv2.resize(im, (im_w, im_h))
         lb = cv2.resize(lb, (im_w, im_h), interpolation=cv2.INTER_NEAREST)
 
-        if (im_h, im_w) == (crop_h, crop_w): return dict(im=im, lb=lb)
+        if (im_h, im_w) == (crop_h, crop_w):
+            return dict(im=im, lb=lb)
         pad_h, pad_w = 0, 0
         if im_h < crop_h:
             pad_h = (crop_h - im_h) // 2 + 1
@@ -39,26 +40,27 @@ class RandomResizedCrop(object):
             pad_w = (crop_w - im_w) // 2 + 1
         if pad_h > 0 or pad_w > 0:
             im = np.pad(im, ((pad_h, pad_h), (pad_w, pad_w), (0, 0)))
-            lb = np.pad(lb, ((pad_h, pad_h), (pad_w, pad_w)),
-                        'constant',
-                        constant_values=255)
+            lb = np.pad(
+                lb, ((pad_h, pad_h), (pad_w, pad_w)), "constant", constant_values=255
+            )
 
         im_h, im_w, _ = im.shape
         sh, sw = np.random.random(2)
         sh, sw = int(sh * (im_h - crop_h)), int(sw * (im_w - crop_w))
-        return dict(im=im[sh:sh + crop_h, sw:sw + crop_w, :].copy(),
-                    lb=lb[sh:sh + crop_h, sw:sw + crop_w].copy())
+        return dict(
+            im=im[sh : sh + crop_h, sw : sw + crop_w, :].copy(),
+            lb=lb[sh : sh + crop_h, sw : sw + crop_w].copy(),
+        )
 
 
 class RandomHorizontalFlip(object):
-
     def __init__(self, p=0.5):
         self.p = p
 
     def __call__(self, im_lb):
         if np.random.random() < self.p:
             return im_lb
-        im, lb = im_lb['im'], im_lb['lb']
+        im, lb = im_lb["im"], im_lb["lb"]
         assert im.shape[:2] == lb.shape[:2]
         return dict(
             im=im[:, ::-1, :],
@@ -67,7 +69,6 @@ class RandomHorizontalFlip(object):
 
 
 class ColorJitter(object):
-
     def __init__(self, brightness=None, contrast=None, saturation=None):
         if not brightness is None and brightness >= 0:
             self.brightness = [max(1 - brightness, 0), 1 + brightness]
@@ -77,7 +78,7 @@ class ColorJitter(object):
             self.saturation = [max(1 - saturation, 0), 1 + saturation]
 
     def __call__(self, im_lb):
-        im, lb = im_lb['im'], im_lb['lb']
+        im, lb = im_lb["im"], im_lb["lb"]
         assert im.shape[:2] == lb.shape[:2]
         if not self.brightness is None:
             rate = np.random.uniform(*self.brightness)
@@ -94,43 +95,47 @@ class ColorJitter(object):
         )
 
     def adj_saturation(self, im, rate):
-        M = np.float32([[1 + 2 * rate, 1 - rate, 1 - rate],
-                        [1 - rate, 1 + 2 * rate, 1 - rate],
-                        [1 - rate, 1 - rate, 1 + 2 * rate]])
+        M = np.float32(
+            [
+                [1 + 2 * rate, 1 - rate, 1 - rate],
+                [1 - rate, 1 + 2 * rate, 1 - rate],
+                [1 - rate, 1 - rate, 1 + 2 * rate],
+            ]
+        )
         shape = im.shape
         im = np.matmul(im.reshape(-1, 3), M).reshape(shape) / 3
         im = np.clip(im, 0, 255).astype(np.uint8)
         return im
 
     def adj_brightness(self, im, rate):
-        table = np.array([i * rate
-                          for i in range(256)]).clip(0, 255).astype(np.uint8)
+        table = np.array([i * rate for i in range(256)]).clip(0, 255).astype(np.uint8)
         return table[im]
 
     def adj_contrast(self, im, rate):
-        table = np.array([74 + (i - 74) * rate
-                          for i in range(256)]).clip(0, 255).astype(np.uint8)
+        table = (
+            np.array([74 + (i - 74) * rate for i in range(256)])
+            .clip(0, 255)
+            .astype(np.uint8)
+        )
         return table[im]
 
 
 class ToTensor(object):
-    '''
+    """
     mean and std should be of the channel order 'bgr'
-    '''
+    """
 
-    def __init__(self, mean=(0, 0, 0), std=(1., 1., 1.)):
+    def __init__(self, mean=(0, 0, 0), std=(1.0, 1.0, 1.0)):
         self.mean = mean
         self.std = std
 
     def __call__(self, im_lb):
-        im, lb = im_lb['im'], im_lb['lb']
+        im, lb = im_lb["im"], im_lb["lb"]
         im = im.transpose(2, 0, 1).astype(np.float32)
         im = torch.from_numpy(im).div_(255)
         dtype, device = im.dtype, im.device
-        mean = torch.as_tensor(self.mean, dtype=dtype, device=device)[:, None,
-                                                                      None]
-        std = torch.as_tensor(self.std, dtype=dtype, device=device)[:, None,
-                                                                    None]
+        mean = torch.as_tensor(self.mean, dtype=dtype, device=device)[:, None, None]
+        std = torch.as_tensor(self.std, dtype=dtype, device=device)[:, None, None]
         im = im.sub_(mean).div_(std).clone()
         if not lb is None:
             lb = torch.from_numpy(lb.astype(np.int64).copy()).clone()
@@ -138,7 +143,6 @@ class ToTensor(object):
 
 
 class Compose(object):
-
     def __init__(self, do_list):
         self.do_list = do_list
 
@@ -149,13 +153,14 @@ class Compose(object):
 
 
 class TransformationTrain(object):
-
     def __init__(self, scales, cropsize):
-        self.trans_func = Compose([
-            RandomResizedCrop(scales, cropsize),
-            RandomHorizontalFlip(),
-            ColorJitter(brightness=0.4, contrast=0.4, saturation=0.4),
-        ])
+        self.trans_func = Compose(
+            [
+                RandomResizedCrop(scales, cropsize),
+                RandomHorizontalFlip(),
+                ColorJitter(brightness=0.4, contrast=0.4, saturation=0.4),
+            ]
+        )
 
     def __call__(self, im_lb):
         im_lb = self.trans_func(im_lb)
@@ -163,11 +168,10 @@ class TransformationTrain(object):
 
 
 class TransformationVal(object):
-
     def __call__(self, im_lb):
-        im, lb = im_lb['im'], im_lb['lb']
+        im, lb = im_lb["im"], im_lb["lb"]
         return dict(im=im, lb=lb)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     pass

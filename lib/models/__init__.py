@@ -4,10 +4,10 @@ from .enet import ENet
 from .pidnet import PIDNet
 
 model_factory = {
-    'bisenetv1': BiSeNetV1,
-    'bisenetv2': BiSeNetV2,
-    'bayes_bisenetv2': BayesBiSeNetV2,
-    'enet': ENet,
-    'pidnet': PIDNet,
-    'bayes_pidnet': PIDNet,
+    "bisenetv1": BiSeNetV1,
+    "bisenetv2": BiSeNetV2,
+    "bayes_bisenetv2": BayesBiSeNetV2,
+    "enet": ENet,
+    "pidnet": PIDNet,
+    "bayes_pidnet": PIDNet,
 }

@@ -19,17 +19,25 @@ from lib.data.base_dataset import BaseDataset
 
 
 class CamVid(BaseDataset):
-    '''
-    '''
+    """ """
 
-    def __init__(self, dataroot, annpath, trans_func=None, mode='train'):
+    def __init__(self, dataroot, annpath, trans_func=None, mode="train"):
         super(CamVid, self).__init__(dataroot, annpath, trans_func, mode)
         self.n_cats = 11
         self.lb_ignore = 255
-        self.color_list = [[0, 128, 192], [128, 0, 0], [64, 0, 128],
-                           [192, 192, 128], [64, 64, 128], [64, 64, 0],
-                           [128, 64, 128], [0, 0, 192], [192, 128, 128],
-                           [128, 128, 128], [128, 128, 0]]
+        self.color_list = [
+            [0, 128, 192],
+            [128, 0, 0],
+            [64, 0, 128],
+            [192, 192, 128],
+            [64, 64, 128],
+            [64, 64, 0],
+            [128, 64, 128],
+            [0, 0, 192],
+            [192, 128, 128],
+            [128, 128, 128],
+            [128, 128, 0],
+        ]
 
         self.lb_map = np.arange(256).astype(np.uint8)
         self.to_tensor = T.ToTensor(

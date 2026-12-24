@@ -2,7 +2,8 @@
 # -*- encoding: utf-8 -*-
 
 import sys
-sys.path.insert(0, '.')
+
+sys.path.insert(0, ".")
 import os
 import os.path as osp
 import logging
@@ -32,15 +33,14 @@ import tensorrt as trt
 
 from torchvision.transforms import Resize
 
+
 class TRTModule:
     def __init__(self, engine_path, mode):
         torch.cuda.init()
         self.logger = trt.Logger(trt.Logger.WARNING)
         self.runtime = trt.Runtime(self.logger)
         with open(engine_path, "rb") as f:
-            self.engine = self.runtime.deserialize_cuda_engine(
-                f.read()
-            )
+            self.engine = self.runtime.deserialize_cuda_engine(f.read())
 
         if self.engine is None:
             raise RuntimeError("Failed to deserialize TensorRT engine")
@@ -60,25 +60,13 @@ class TRTModule:
     def forward(self, x):
         x = x.to(device="cuda", dtype=torch.float32).contiguous()
 
-        assert self.context.set_binding_shape(
-            self.input_idx, tuple(x.shape)
-        )
+        assert self.context.set_binding_shape(self.input_idx, tuple(x.shape))
 
-        output_shape = tuple(
-            self.context.get_binding_shape(self.output_idx)
-        )
+        output_shape = tuple(self.context.get_binding_shape(self.output_idx))
 
-        output = torch.empty(
-            output_shape,
-            device=x.device,
-            dtype=torch.float32
-        )
+        output = torch.empty(output_shape, device=x.device, dtype=torch.float32)
 
-        var = torch.empty(
-            output_shape,
-            device=x.device,
-            dtype=torch.float32
-        )
+        var = torch.empty(output_shape, device=x.device, dtype=torch.float32)
         bindings = [0] * self.engine.num_bindings
         bindings[self.input_idx] = x.data_ptr()
         bindings[self.output_idx] = output.data_ptr()
@@ -87,8 +75,7 @@ class TRTModule:
             bindings[self.output_idx + 1] = var.data_ptr()
             stream = torch.cuda.current_stream(x.device)
             success = self.context.execute_async_v2(
-                bindings=bindings,
-                stream_handle=stream.cuda_stream
+                bindings=bindings, stream_handle=stream.cuda_stream
             )
         if not success:
             raise RuntimeError("TensorRT execution failed")
@@ -96,23 +83,21 @@ class TRTModule:
         return output
 
 
-
-
 def get_round_size(size, divisor=32):
     return [math.ceil(el / divisor) * divisor for el in size]
+
 
 def get_logit(model, x):
     # get the logits. If the model out has a lot of
     # outputs (ie. is a list), the first one will be the logits
     out = model(x)
-    if (isinstance(out, list) or isinstance(out, tuple)):
+    if isinstance(out, list) or isinstance(out, tuple):
         return out[0]
     else:
         return out
 
 
 class SizePreprocessor(object):
-
     def __init__(self, shape):
         self.shape = shape
         self.transform = Resize(shape) if shape else None
@@ -122,8 +107,8 @@ class SizePreprocessor(object):
             imgs = self.transform(imgs)
         return imgs
 
-class Metrics(object):
 
+class Metrics(object):
     def __init__(self, n_classes, lb_ignore=255):
         self.n_classes = n_classes
         self.lb_ignore = lb_ignore
@@ -136,12 +121,13 @@ class Metrics(object):
         preds = preds.type(torch.int32)
 
         self.confusion += torch.bincount(
-            label * self.n_classes + preds,
-            minlength=self.n_classes ** 2
+            label * self.n_classes + preds, minlength=self.n_classes**2
         ).view(self.n_classes, self.n_classes)
 
     @torch.no_grad()
-    def compute_metrics(self,):
+    def compute_metrics(
+        self,
+    ):
         if False:
             dist.all_reduce(self.confusion, dist.ReduceOp.SUM)
 
@@ -162,7 +148,8 @@ class Metrics(object):
         macro_precision = tps / (tps + fps + 1)
         macro_recall = tps / (tps + fns + 1)
         f1_scores = (2 * macro_precision * macro_recall) / (
-            macro_precision + macro_recall + eps)
+            macro_precision + macro_recall + eps
+        )
         macro_f1 = f1_scores.nanmean(dim=0)
 
         # micro f1 score
@@ -172,7 +159,8 @@ class Metrics(object):
         micro_precision = tps_ / (tps_ + fps_ + 1)
         micro_recall = tps_ / (tps_ + fns_ + 1)
         micro_f1 = (2 * micro_precision * micro_recall) / (
-            micro_precision + micro_recall + eps)
+            micro_precision + micro_recall + eps
+        )
 
         metric_dict = dict(
             weights=weights.tolist(),
@@ -186,10 +174,10 @@ class Metrics(object):
         return metric_dict
 
 
-
 class MscEvalV0(object):
-
-    def __init__(self, n_classes, scales=(0.5, ), flip=False, lb_ignore=255, size_processor=None):
+    def __init__(
+        self, n_classes, scales=(0.5,), flip=False, lb_ignore=255, size_processor=None
+    ):
         self.n_classes = n_classes
         self.scales = scales
         self.flip = flip
@@ -214,9 +202,9 @@ class MscEvalV0(object):
             # label = label.half()
             # imgs = imgs.half()
             size = label.size()[-2:]
-            probs = torch.zeros(
-                (N, n_classes, *size),
-                dtype=torch.float32).cuda().detach()
+            probs = (
+                torch.zeros((N, n_classes, *size), dtype=torch.float32).cuda().detach()
+            )
             for scale in self.scales:
                 # sH, sW = int(scale * H), int(scale * W)
                 # sH, sW = get_round_size((sH, sW))
@@ -227,15 +215,17 @@ class MscEvalV0(object):
                 print(im_sc.shape)
                 logits = get_logit(net, im_sc)
 
-                logits = F.interpolate(logits, size=size,
-                                       mode='bilinear', align_corners=True)
+                logits = F.interpolate(
+                    logits, size=size, mode="bilinear", align_corners=True
+                )
                 probs += torch.softmax(logits, dim=1)
                 if self.flip:
-                    im_sc = torch.flip(im_sc, dims=(3, ))
+                    im_sc = torch.flip(im_sc, dims=(3,))
                     logits = get_logit(net, im_sc)
-                    logits = torch.flip(logits, dims=(3, ))
-                    logits = F.interpolate(logits, size=size,
-                                           mode='bilinear', align_corners=True)
+                    logits = torch.flip(logits, dims=(3,))
+                    logits = F.interpolate(
+                        logits, size=size, mode="bilinear", align_corners=True
+                    )
                     probs += torch.softmax(logits, dim=1)
                     preds = torch.argmax(probs, dim=1)
                     self.metric_observer.update(preds, label)
@@ -245,16 +235,15 @@ class MscEvalV0(object):
 
 
 class MscEvalCrop(object):
-
     def __init__(
-            self,
-            n_classes,
-            cropsize=1024,
-            cropstride=2./3,
-            flip=True,
-            scales=[0.5, 0.75, 1, 1.25, 1.5, 1.75],
-            lb_ignore=255,
-            size_processor=None
+        self,
+        n_classes,
+        cropsize=1024,
+        cropstride=2.0 / 3,
+        flip=True,
+        scales=[0.5, 0.75, 1, 1.25, 1.5, 1.75],
+        lb_ignore=255,
+        size_processor=None,
     ):
         self.n_classes = n_classes
         self.scales = scales
@@ -263,13 +252,16 @@ class MscEvalCrop(object):
         self.sp = size_processor
         self.metric_observer = Metrics(n_classes, lb_ignore)
 
-        self.cropsize = cropsize if isinstance(cropsize, (list, tuple)) else (cropsize, cropsize)
+        self.cropsize = (
+            cropsize if isinstance(cropsize, (list, tuple)) else (cropsize, cropsize)
+        )
         self.cropstride = cropstride
 
     def pad_tensor(self, inten):
         N, C, H, W = inten.size()
         cropH, cropW = self.cropsize
-        if cropH < H and cropW < W: return inten, [0, H, 0, W]
+        if cropH < H and cropW < W:
+            return inten, [0, H, 0, W]
         padH, padW = max(cropH, H), max(cropW, W)
         outten = torch.zeros(N, C, padH, padW).cuda()
         outten.requires_grad_(False)
@@ -278,7 +270,6 @@ class MscEvalCrop(object):
         wst, wed = marginW // 2, marginW // 2 + W
         outten[:, :, hst:hed, wst:wed] = inten
         return outten, [hst, hed, wst, wed]
-
 
     def eval_chip(self, net, crop):
         logits = get_logit(net, crop)
@@ -289,7 +280,6 @@ class MscEvalCrop(object):
             prob += logits.flip(dims=(3,)).softmax(dim=1)
             prob = torch.exp(prob)
         return prob
-
 
     def crop_eval(self, net, im, n_classes):
         cropH, cropW = self.cropsize
@@ -314,15 +304,13 @@ class MscEvalCrop(object):
                 prob = prob[:, :, hst:hed, wst:wed]
         return prob
 
-
     def scale_crop_eval(self, net, im, scale, size, n_classes):
         N, C, H, W = im.size()
         new_hw = [int(H * scale), int(W * scale)]
-        im = F.interpolate(im, new_hw, mode='bilinear', align_corners=True)
+        im = F.interpolate(im, new_hw, mode="bilinear", align_corners=True)
         prob = self.crop_eval(net, im, n_classes)
-        prob = F.interpolate(prob, size, mode='bilinear', align_corners=True)
+        prob = F.interpolate(prob, size, mode="bilinear", align_corners=True)
         return prob
-
 
     @torch.no_grad()
     def __call__(self, net, dl):
@@ -354,15 +342,21 @@ class MscEvalCrop(object):
 
 
 def print_res_table(tname, heads, weights, metric, cat_metric):
-    heads = [tname, 'ratio'] + heads
+    heads = [tname, "ratio"] + heads
     lines = []
     for k, v in metric.items():
-        line = [k, '-'] + [f'{el:.6f}' for el in v]
+        line = [k, "-"] + [f"{el:.6f}" for el in v]
         lines.append(line)
-        cat_res = [weights,] + cat_metric
         cat_res = [
-            [f'cat {idx}',] + [f'{el:.6f}' for el in group]
-            for idx,group in enumerate(zip(*cat_res))]
+            weights,
+        ] + cat_metric
+        cat_res = [
+            [
+                f"cat {idx}",
+            ]
+            + [f"{el:.6f}" for el in group]
+            for idx, group in enumerate(zip(*cat_res))
+        ]
         content = cat_res + lines
     return heads, content
 
@@ -370,7 +364,7 @@ def print_res_table(tname, heads, weights, metric, cat_metric):
 @torch.no_grad()
 def eval_model(cfg, net):
     is_dist = False
-    dl = get_data_loader(cfg, mode='val')
+    dl = get_data_loader(cfg, mode="val")
     lb_ignore = dl.dataset.lb_ignore
 
     heads, mious, fw_mious, cat_ious = [], [], [], []
@@ -379,59 +373,62 @@ def eval_model(cfg, net):
 
     size_processor = SizePreprocessor(
         # cfg.get('eval_crop'),)
-        cfg.get('cropsize'),)
+        cfg.get("cropsize"),
+    )
     single_scale = MscEvalV0(
         n_classes=cfg.n_cats,
-        scales=(1., ),
+        scales=(1.0,),
         flip=False,
         lb_ignore=lb_ignore,
-        size_processor=size_processor
+        size_processor=size_processor,
     )
-    logger.info('compute single scale metrics')
+    logger.info("compute single scale metrics")
     metrics = single_scale(net, dl)
-    heads.append('ss')
-    mious.append(metrics['miou'])
-    fw_mious.append(metrics['fw_miou'])
-    cat_ious.append(metrics['ious'])
-    f1_scores.append(metrics['f1_scores'])
-    macro_f1.append(metrics['macro_f1'])
-    micro_f1.append(metrics['micro_f1'])
-    weights = metrics['weights']
+    heads.append("ss")
+    mious.append(metrics["miou"])
+    fw_mious.append(metrics["fw_miou"])
+    cat_ious.append(metrics["ious"])
+    f1_scores.append(metrics["f1_scores"])
+    macro_f1.append(metrics["macro_f1"])
+    micro_f1.append(metrics["micro_f1"])
+    weights = metrics["weights"]
     metric = dict(mious=mious, fw_mious=fw_mious)
-    iou_heads, iou_content = print_res_table('iou', heads,
-                                             weights, metric, cat_ious)
+    iou_heads, iou_content = print_res_table("iou", heads, weights, metric, cat_ious)
     metric = dict(macro_f1=macro_f1, micro_f1=micro_f1)
-    f1_heads, f1_content = print_res_table('f1 score', heads,
-                                           weights, metric, f1_scores)
+    f1_heads, f1_content = print_res_table(
+        "f1 score", heads, weights, metric, f1_scores
+    )
     return iou_heads, iou_content, f1_heads, f1_content, metrics
+
 
 def evaluate(cfg, weight_pth, mode, df_path="./results.csv"):
     logger = logging.getLogger()
 
     ## model
-    logger.info('setup and restore model')
+    logger.info("setup and restore model")
     if weight_pth.endswith(".pth"):
         net = model_factory[cfg.model_type](cfg.n_cats, aux_mode=mode)
-        net.load_state_dict(torch.load(weight_pth, map_location='cpu'), strict=False)
+        net.load_state_dict(torch.load(weight_pth, map_location="cpu"), strict=False)
         net.cuda()
         net.eval()
     else:
         net = TRTModule(weight_pth, mode)
         ## evaluator
     iou_heads, iou_content, f1_heads, f1_content, metrics = eval_model(cfg, net)
-    logger.info('\neval results of f1 score metric:')
-    logger.info('\n' + tabulate(f1_content, headers=f1_heads, tablefmt='orgtbl'))
-    logger.info('\neval results of miou metric:')
-    logger.info('\n' + tabulate(iou_content, headers=iou_heads, tablefmt='orgtbl'))
+    logger.info("\neval results of f1 score metric:")
+    logger.info("\n" + tabulate(f1_content, headers=f1_heads, tablefmt="orgtbl"))
+    logger.info("\neval results of miou metric:")
+    logger.info("\n" + tabulate(iou_content, headers=iou_heads, tablefmt="orgtbl"))
     write_result(df_path, cfg, mode, metrics)
 
+
 def write_result(
-        path,
-        cfg,
-        mode,
-        metrics,
-        key_column: str = "key",
-        merge: bool = False,
+    path,
+    cfg,
+    mode,
+    metrics,
+    key_column: str = "key",
+    merge: bool = False,
 ) -> pd.DataFrame:
     """
     Write a result row to a CSV file using pandas.
@@ -447,7 +444,11 @@ def write_result(
     """
     path = str(path)
     key = cfg.model_type + "_" + cfg.dataset + "_" + mode
-    result = {"miou": metrics["miou"], "macro_f1":metrics["macro_f1"], "micro_f1":metrics["micro_f1"]}
+    result = {
+        "miou": metrics["miou"],
+        "macro_f1": metrics["macro_f1"],
+        "micro_f1": metrics["micro_f1"],
+    }
     new_row = pd.DataFrame([result], index=pd.Index([key], name=key_column))
     if os.path.exists(path):
         df = pd.read_csv(path, dtype={key_column: str}).set_index(key_column)
@@ -465,25 +466,37 @@ def write_result(
 
 def parse_args():
     parse = argparse.ArgumentParser()
-    parse.add_argument('--weight-path', dest='weight_pth', type=str,
-                       default='model_final.pth',)
-    parse.add_argument('--config', dest='config', type=str,
-                       default='configs/bisenetv2.py',)
-    parse.add_argument('--mode', dest='mode', type=str,
-                       default='eval',)
+    parse.add_argument(
+        "--weight-path",
+        dest="weight_pth",
+        type=str,
+        default="model_final.pth",
+    )
+    parse.add_argument(
+        "--config",
+        dest="config",
+        type=str,
+        default="configs/bisenetv2.py",
+    )
+    parse.add_argument(
+        "--mode",
+        dest="mode",
+        type=str,
+        default="eval",
+    )
     return parse.parse_args()
-
 
 
 def main():
     args = parse_args()
     cfg = set_cfg_from_file(args.config)
-    if 'LOCAL_RANK' in os.environ:
-        local_rank = int(os.environ['LOCAL_RANK'])
+    if "LOCAL_RANK" in os.environ:
+        local_rank = int(os.environ["LOCAL_RANK"])
         torch.cuda.set_device(local_rank)
-        dist.init_process_group(backend='nccl')
-    if not osp.exists(cfg.respth): os.makedirs(cfg.respth)
-    setup_logger(f'{cfg.model_type}-{cfg.dataset.lower()}-eval', cfg.respth)
+        dist.init_process_group(backend="nccl")
+    if not osp.exists(cfg.respth):
+        os.makedirs(cfg.respth)
+    setup_logger(f"{cfg.model_type}-{cfg.dataset.lower()}-eval", cfg.respth)
     evaluate(cfg, args.weight_pth, args.mode)
 
 

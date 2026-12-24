@@ -1,6 +1,6 @@
 import sys
 
-sys.path.insert(0, '.')
+sys.path.insert(0, ".")
 import argparse
 import torch
 import torch.nn as nn
@@ -20,27 +20,27 @@ torch.set_grad_enabled(False)
 # args
 parse = argparse.ArgumentParser()
 parse.add_argument(
-    '--config',
-    dest='config',
+    "--config",
+    dest="config",
     type=str,
-    default='configs/bisenetv2.py',
+    default="configs/bisenetv2.py",
 )
 parse.add_argument(
-    '--weight-path',
+    "--weight-path",
     type=str,
-    default='./res/model_final.pth',
+    default="./res/model_final.pth",
 )
 parse.add_argument(
-    '--input',
-    dest='input',
+    "--input",
+    dest="input",
     type=str,
-    default='./example.mp4',
+    default="./example.mp4",
 )
 parse.add_argument(
-    '--output',
-    dest='output',
+    "--output",
+    dest="output",
     type=str,
-    default='./res.mp4',
+    default="./res.mp4",
 )
 args = parse.parse_args()
 cfg = set_cfg_from_file(args.config)
@@ -48,9 +48,8 @@ cfg = set_cfg_from_file(args.config)
 
 # define model
 def get_model():
-    net = model_factory[cfg.model_type](cfg.n_cats, aux_mode='eval')
-    net.load_state_dict(torch.load(args.weight_path, map_location='cpu'),
-                        strict=False)
+    net = model_factory[cfg.model_type](cfg.n_cats, aux_mode="eval")
+    net.load_state_dict(torch.load(args.weight_path, map_location="cpu"), strict=False)
     net.eval()
     net.cuda()
     return net
@@ -70,17 +69,18 @@ def get_func(inpth, in_q, done):
 
     while cap.isOpened():
         ret, frame = cap.read()
-        if not ret: break
+        if not ret:
+            break
         frame = frame[:, :, ::-1]
-        frame = to_tensor(dict(im=frame, lb=None))['im'].unsqueeze(0)
+        frame = to_tensor(dict(im=frame, lb=None))["im"].unsqueeze(0)
         in_q.put(frame)
 
-    in_q.put('quit')
+    in_q.put("quit")
     done.wait()
 
     cap.release()
     time.sleep(1)
-    print('input queue done')
+    print("input queue done")
 
 
 # save to video
@@ -94,44 +94,48 @@ def save_func(inpth, outpth, out_q):
     fps = cap.get(cv2.CAP_PROP_FPS)
     cap.release()
 
-    video_writer = cv2.VideoWriter(outpth, cv2.VideoWriter_fourcc(*"mp4v"),
-                                   fps, (int(width), int(height)))
+    video_writer = cv2.VideoWriter(
+        outpth, cv2.VideoWriter_fourcc(*"mp4v"), fps, (int(width), int(height))
+    )
 
     while True:
         out = out_q.get()
-        if out == 'quit': break
+        if out == "quit":
+            break
         out = out.numpy()
         preds = palette[out]
         for pred in preds:
             video_writer.write(pred)
     video_writer.release()
-    print('output queue done')
+    print("output queue done")
 
 
 # inference a list of frames
 def infer_batch(frames):
     frames = torch.cat(frames, dim=0).cuda()
     H, W = frames.size()[2:]
-    frames = F.interpolate(frames,
-                           size=(768, 768),
-                           mode='bilinear',
-                           align_corners=False)  # must be divisible by 32
+    frames = F.interpolate(
+        frames, size=(768, 768), mode="bilinear", align_corners=False
+    )  # must be divisible by 32
     out = net(frames)[0]
-    out = F.interpolate(out, size=(H, W), mode='bilinear',
-                        align_corners=False).argmax(dim=1).detach().cpu()
+    out = (
+        F.interpolate(out, size=(H, W), mode="bilinear", align_corners=False)
+        .argmax(dim=1)
+        .detach()
+        .cpu()
+    )
     out_q.put(out)
 
 
-if __name__ == '__main__':
-    mp.set_start_method('spawn')
+if __name__ == "__main__":
+    mp.set_start_method("spawn")
 
     in_q = mp.Queue(1024)
     out_q = mp.Queue(1024)
     done = mp.Event()
 
     in_worker = mp.Process(target=get_func, args=(args.input, in_q, done))
-    out_worker = mp.Process(target=save_func,
-                            args=(args.input, args.output, out_q))
+    out_worker = mp.Process(target=save_func, args=(args.input, args.output, out_q))
 
     in_worker.start()
     out_worker.start()
@@ -141,7 +145,8 @@ if __name__ == '__main__':
     frames = []
     while True:
         frame = in_q.get()
-        if frame == 'quit': break
+        if frame == "quit":
+            break
 
         frames.append(frame)
         if len(frames) == 8:
@@ -150,7 +155,7 @@ if __name__ == '__main__':
     if len(frames) > 0:
         infer_batch(frames)
 
-    out_q.put('quit')
+    out_q.put("quit")
     done.set()
 
     out_worker.join()

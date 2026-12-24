@@ -3,9 +3,9 @@
 
 ## bisenetv2
 cfg = dict(
-    model_type='bisenetv2',
-    model_config='bayes',
-    var_step = 50,
+    model_type="bisenetv2",
+    model_config="bayes",
+    var_step=50,
     momentum=0.9,
     n_cats=171,
     num_aux_heads=4,
@@ -13,11 +13,11 @@ cfg = dict(
     weight_decay=1e-4,
     warmup_iters=1000,
     max_iter=5000,
-    dataset='CocoStuff',
-    im_root='/home/ethan/landandsea/mnt/hdd/ethan/data/coco',
-    train_im_anns='./datasets/coco/train.txt',
-    val_im_anns='./datasets/coco/val.txt',
-    scales=[0.75, 2.],
+    dataset="CocoStuff",
+    im_root="/home/ethan/landandsea/mnt/hdd/ethan/data/coco",
+    train_im_anns="./datasets/coco/train.txt",
+    val_im_anns="./datasets/coco/val.txt",
+    scales=[0.75, 2.0],
     cropsize=[640, 640],
     eval_crop=[640, 640],
     eval_scales=[0.5, 0.75, 1, 1.25, 1.5, 1.75],
@@ -25,5 +25,5 @@ cfg = dict(
     eval_ims_per_gpu=1,
     use_fp16=True,
     use_sync_bn=True,
-    respth='./res',
+    respth="./res",
 )

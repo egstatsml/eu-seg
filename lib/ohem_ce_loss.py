@@ -23,15 +23,13 @@ import torch.nn.functional as F
 
 
 class OhemCELoss(nn.Module):
-
     def __init__(self, thresh, lb_ignore=255):
         super(OhemCELoss, self).__init__()
         self.thresh = -torch.log(
-            torch.tensor(thresh, requires_grad=False,
-                         dtype=torch.float)).cuda()
+            torch.tensor(thresh, requires_grad=False, dtype=torch.float)
+        ).cuda()
         self.lb_ignore = lb_ignore
-        self.criteria = nn.CrossEntropyLoss(ignore_index=lb_ignore,
-                                            reduction='none')
+        self.criteria = nn.CrossEntropyLoss(ignore_index=lb_ignore, reduction="none")
 
     def forward(self, logits, labels):
         n_min = labels[labels != self.lb_ignore].numel() // 16
@@ -42,5 +40,5 @@ class OhemCELoss(nn.Module):
         return torch.mean(loss_hard)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     pass

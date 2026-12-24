@@ -2,7 +2,7 @@
 
 import sys
 
-sys.path.insert(0, '.')
+sys.path.insert(0, ".")
 import argparse
 import math
 import torch
@@ -25,30 +25,29 @@ import time
 # args
 parse = argparse.ArgumentParser()
 parse.add_argument(
-    '--config',
-    dest='config',
+    "--config",
+    dest="config",
     type=str,
-    default='configs/bisenetv2.py',
+    default="configs/bisenetv2.py",
 )
 parse.add_argument(
-    '--weight-path',
+    "--weight-path",
     type=str,
-    default='./res/model_final.pth',
+    default="./res/model_final.pth",
 )
 parse.add_argument(
-    '--img-path',
-    dest='img_path',
+    "--img-path",
+    dest="img_path",
     type=str,
-    default='./example.png',
+    default="./example.png",
 )
 args = parse.parse_args()
 cfg = set_cfg_from_file(args.config)
 
-net = model_factory[cfg.model_type](cfg.n_cats, aux_mode='eval_bayes')
-net.load_state_dict(torch.load(args.weight_path, map_location='cpu'),
-                    strict=False)
-weight_var = torch.load('weight_var.pt')
-bias_var = torch.load('bias_var.pt')
+net = model_factory[cfg.model_type](cfg.n_cats, aux_mode="eval_bayes")
+net.load_state_dict(torch.load(args.weight_path, map_location="cpu"), strict=False)
+weight_var = torch.load("weight_var.pt")
+bias_var = torch.load("bias_var.pt")
 
 # prepare data
 to_tensor = T.ToTensor(
@@ -56,14 +55,14 @@ to_tensor = T.ToTensor(
     std=(0.2112, 0.2148, 0.2115),
 )
 im = cv2.imread(args.img_path)[:, :, ::-1]
-im = to_tensor(dict(im=im, lb=None))['im'].unsqueeze(0)  #.cuda()
+im = to_tensor(dict(im=im, lb=None))["im"].unsqueeze(0)  # .cuda()
 
 org_size = im.size()[2:]
 new_size = [math.ceil(el / 64) * 32 for el in im.size()[2:]]
-print('new size', new_size)
+print("new size", new_size)
 
 # inference
-im = F.interpolate(im, size=new_size, align_corners=False, mode='bilinear')
+im = F.interpolate(im, size=new_size, align_corners=False, mode="bilinear")
 
 torch.onnx.export(net, im, "bisenet2_bayes.onnx", verbose=False)
 

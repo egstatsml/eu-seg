@@ -1,4 +1,3 @@
-
 import torch
 from torch.utils.data import Dataset, DataLoader
 import torch.distributed as dist
@@ -21,57 +20,88 @@ import torchvision.transforms as transforms
 from PIL import Image
 
 
-
-def get_data_loader(cfg, mode='train'):
-    if mode == 'train':
+def get_data_loader(cfg, mode="train"):
+    if mode == "train":
         trans_func = T.TransformationTrain(cfg.scales, cfg.cropsize)
         batchsize = cfg.ims_per_gpu
         annpath = cfg.train_path
         shuffle = True
         drop_last = True
-    elif mode == 'val' or mode == 'test':
+    elif mode == "val" or mode == "test":
         trans_func = T.TransformationVal()
         batchsize = cfg.eval_ims_per_gpu
         annpath = cfg.val_path
         shuffle = False
         drop_last = False
 
-    if cfg.dataset == 'CityScapes':
+    if cfg.dataset == "CityScapes":
         # for cityscapes want to include the model type  as this affects how the
         # mean and variance are used
-        ds = CityScapes(cfg.im_root, annpath, trans_func=trans_func, mode=mode, model_type=cfg.model_type)
-    elif cfg.dataset == 'ENetCityScapes':
+        ds = CityScapes(
+            cfg.im_root,
+            annpath,
+            trans_func=trans_func,
+            mode=mode,
+            model_type=cfg.model_type,
+        )
+    elif cfg.dataset == "ENetCityScapes":
         image_transform = transforms.Compose(
-            [transforms.Resize((cfg.cropsize[0], cfg.cropsize[1])),
-             transforms.ToTensor()])
-        label_transform = transforms.Compose([
-            transforms.Resize((cfg.cropsize[0], cfg.cropsize[1]), Image.NEAREST),
-            PILToLongTensor()
-            ])
-        ds = ENetCityScapes(cfg.im_root, transform=image_transform, label_transform=label_transform,  mode=mode)
-    elif cfg.dataset == 'PIDNetCityScapes':
-        data_path = cfg.train_path if mode=="train" else cfg.val_path
-        ds = PIDNetCityScapes(cfg.im_root, data_path,
-                              crop_size=cfg.cropsize,
-                              multi_scale=(mode=='train'),
-                              flip=(mode=='train'))
-    elif cfg.dataset == 'PIDNetCamVid':
-        data_path = cfg.train_path if (mode == 'train') else cfg.val_path
-        ds = PIDNetCamVid(cfg.im_root, data_path,
-                          crop_size=cfg.cropsize,
-                          multi_scale=(mode=='train'),
-                          flip=(mode=='train'))
+            [
+                transforms.Resize((cfg.cropsize[0], cfg.cropsize[1])),
+                transforms.ToTensor(),
+            ]
+        )
+        label_transform = transforms.Compose(
+            [
+                transforms.Resize((cfg.cropsize[0], cfg.cropsize[1]), Image.NEAREST),
+                PILToLongTensor(),
+            ]
+        )
+        ds = ENetCityScapes(
+            cfg.im_root,
+            transform=image_transform,
+            label_transform=label_transform,
+            mode=mode,
+        )
+    elif cfg.dataset == "PIDNetCityScapes":
+        data_path = cfg.train_path if mode == "train" else cfg.val_path
+        ds = PIDNetCityScapes(
+            cfg.im_root,
+            data_path,
+            crop_size=cfg.cropsize,
+            multi_scale=(mode == "train"),
+            flip=(mode == "train"),
+        )
+    elif cfg.dataset == "PIDNetCamVid":
+        data_path = cfg.train_path if (mode == "train") else cfg.val_path
+        ds = PIDNetCamVid(
+            cfg.im_root,
+            data_path,
+            crop_size=cfg.cropsize,
+            multi_scale=(mode == "train"),
+            flip=(mode == "train"),
+        )
 
-    elif cfg.dataset == 'ENetCamVid':
+    elif cfg.dataset == "ENetCamVid":
         image_transform = transforms.Compose(
-            [transforms.Resize((cfg.cropsize[0], cfg.cropsize[1])),
-             transforms.ToTensor()])
+            [
+                transforms.Resize((cfg.cropsize[0], cfg.cropsize[1])),
+                transforms.ToTensor(),
+            ]
+        )
 
-        label_transform = transforms.Compose([
-            transforms.Resize((cfg.cropsize[0], cfg.cropsize[1]), Image.NEAREST),
-            PILToLongTensor()
-            ])
-        ds = ENetCamVid(cfg.im_root, transform=image_transform, label_transform=label_transform,  mode=mode)
+        label_transform = transforms.Compose(
+            [
+                transforms.Resize((cfg.cropsize[0], cfg.cropsize[1]), Image.NEAREST),
+                PILToLongTensor(),
+            ]
+        )
+        ds = ENetCamVid(
+            cfg.im_root,
+            transform=image_transform,
+            label_transform=label_transform,
+            mode=mode,
+        )
     else:
         # for cityscapes want to include the model type  as this affects how the
         # mean and variance are used
@@ -79,13 +109,14 @@ def get_data_loader(cfg, mode='train'):
 
     if dist.is_initialized():
         assert dist.is_available(), "dist should be initialzed"
-        if mode == 'train':
+        if mode == "train":
             assert not cfg.max_iter is None
             n_train_imgs = cfg.ims_per_gpu * dist.get_world_size() * cfg.max_iter
             sampler = RepeatedDistSampler(ds, n_train_imgs, shuffle=shuffle)
         else:
             sampler = torch.utils.data.distributed.DistributedSampler(
-                ds, shuffle=shuffle)
+                ds, shuffle=shuffle
+            )
         batchsampler = torch.utils.data.sampler.BatchSampler(
             sampler, batchsize, drop_last=drop_last
         )

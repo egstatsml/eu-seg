@@ -1,8 +1,8 @@
 ## pidnet-s
 cfg = dict(
-    model_type='pidnet',
-    model_config='bayes',
-    var_step = 50,
+    model_type="pidnet",
+    model_config="bayes",
+    var_step=50,
     n_cats=19,
     num_aux_heads=0,
     lr_start=1e-3,
@@ -10,17 +10,17 @@ cfg = dict(
     momentum=0.9,
     warmup_iters=1000,
     max_iter=5000,
-    dataset='PIDNetCityScapes',
+    dataset="PIDNetCityScapes",
     # dataset='CityScapes',
     # list_path='./datasets/cityscapes/new_val_pidnet.txt',
     # im_root='/home/ethan/hdd/ethan/data/',
     # dataset='CityScapes',
     # im_root='/home/ethan/data/ethan/data/cityscapes',
     # list_path='./datasets/cityscapes/new_val_pidnet.txt',
-    im_root='/home/ethan/landandsea/mnt/hdd/ethan/data',
-    train_path='./datasets/cityscapes/train_pid.txt',
-    val_path='./datasets/cityscapes/val_pid.txt',
-    scales=[0.25, 2.],
+    im_root="/home/ethan/landandsea/mnt/hdd/ethan/data",
+    train_path="./datasets/cityscapes/train_pid.txt",
+    val_path="./datasets/cityscapes/val_pid.txt",
+    scales=[0.25, 2.0],
     cropsize=[512, 1024],
     eval_crop=[1024, 1024],
     eval_scales=[0.5, 0.75, 1.0, 1.25, 1.5, 1.75],
@@ -28,9 +28,8 @@ cfg = dict(
     eval_ims_per_gpu=1,
     use_fp16=True,
     use_sync_bn=True,
-    respth='./res',
+    respth="./res",
 )
-
 
 
 # cfg = dict(

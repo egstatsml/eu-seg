@@ -23,22 +23,16 @@ class RepeatedDistSampler(Sampler):
         shuffle (optional): If true (default), sampler will shuffle the indices
     """
 
-    def __init__(self,
-                 dataset,
-                 num_imgs,
-                 num_replicas=None,
-                 rank=None,
-                 shuffle=True,
-                 ba=False):
+    def __init__(
+        self, dataset, num_imgs, num_replicas=None, rank=None, shuffle=True, ba=False
+    ):
         if num_replicas is None:
             if not dist.is_available():
-                raise RuntimeError(
-                    "Requires distributed package to be available")
+                raise RuntimeError("Requires distributed package to be available")
             num_replicas = dist.get_world_size()
         if rank is None:
             if not dist.is_available():
-                raise RuntimeError(
-                    "Requires distributed package to be available")
+                raise RuntimeError("Requires distributed package to be available")
             rank = dist.get_rank()
         self.dataset = dataset
         self.num_replicas = num_replicas
@@ -57,13 +51,12 @@ class RepeatedDistSampler(Sampler):
         for n in range(n_repeats):
             if self.shuffle:
                 g.manual_seed(n)
-                indices += torch.randperm(len(self.dataset),
-                                          generator=g).tolist()
+                indices += torch.randperm(len(self.dataset), generator=g).tolist()
             else:
                 indices += [i for i in range(len(self.dataset))]
 
         # add extra samples to make it evenly divisible
-        indices = indices[:self.total_size]
+        indices = indices[: self.total_size]
         assert len(indices) == self.total_size
 
         if self.ba:
@@ -73,7 +66,7 @@ class RepeatedDistSampler(Sampler):
             indices = [ind for ind in indices for _ in range(n_rep)]
 
         # subsample
-        indices = indices[self.rank:self.total_size:self.num_replicas]
+        indices = indices[self.rank : self.total_size : self.num_replicas]
         assert len(indices) == self.num_imgs_rank
 
         return iter(indices)
