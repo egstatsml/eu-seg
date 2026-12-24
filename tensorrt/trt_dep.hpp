@@ -58,7 +58,7 @@ TrtSharedEnginePtr parse_to_engine(string onnx_path, string quant,
         string data_root, string data_file);
 void serialize(TrtSharedEnginePtr engine, string save_path);
 TrtSharedEnginePtr deserialize(string serpth);
-vector<int> infer_with_engine(TrtSharedEnginePtr engine, vector<float>& data);
+vector<float> infer_with_engine(TrtSharedEnginePtr engine, vector<float>& data);
 void test_fps_with_engine(TrtSharedEnginePtr engine);
 
 #endif

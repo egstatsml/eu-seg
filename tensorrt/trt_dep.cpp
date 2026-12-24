@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include <string>
 #include <fstream>
@@ -45,7 +44,7 @@ TrtSharedEnginePtr shared_engine_ptr(ICudaEngine* ptr) {
 }
 
 
-TrtSharedEnginePtr parse_to_engine(string onnx_pth, 
+TrtSharedEnginePtr parse_to_engine(string onnx_pth,
         string quant, string data_root, string data_file) {
     unsigned int maxBatchSize{1};
     long memory_limit = 1UL << 32; // 4G
@@ -89,6 +88,8 @@ TrtSharedEnginePtr parse_to_engine(string onnx_pth,
         config->setFlag(nvinfer1::BuilderFlag::kFP16); // fp16
     }
 
+    config->setProfilingVerbosity(nvinfer1::ProfilingVerbosity::kDETAILED);
+
     std::unique_ptr<IInt8Calibrator> calibrator;
     if (quant == "int8" && builder->platformHasFastInt8()) {
         config->setFlag(nvinfer1::BuilderFlag::kINT8); //int8
@@ -108,8 +109,11 @@ TrtSharedEnginePtr parse_to_engine(string onnx_pth,
 
     cout << "getting network output" << endl;
     auto output = network->getOutput(0);
-    // output->setType(nvinfer1::DataType::kINT32);
+    // uncomment for bayes
+    auto output2 = network->getOutput(1);
     output->setType(nvinfer1::DataType::kFLOAT);
+    // uncomment for bayes
+    output2->setType(nvinfer1::DataType::kFLOAT);
 
     cout << " start to build \n";
     CudaStreamUnqPtr stream(new cudaStream_t);
@@ -182,17 +186,17 @@ TrtSharedEnginePtr deserialize(string serpth) {
 }
 
 
-vector<int> infer_with_engine(TrtSharedEnginePtr engine, vector<float>& data) {
+vector<float> infer_with_engine(TrtSharedEnginePtr engine, vector<float>& data) {
     Dims3 out_dims = static_cast<Dims3&&>(
-        engine->getBindingDimensions(engine->getBindingIndex("preds")));
+        engine->getBindingDimensions(engine->getBindingIndex("logits")));
 
     const int batchsize{1}, H{out_dims.d[2]}, W{out_dims.d[3]};
     const int n_classes{out_dims.d[1]};
     const int in_size{static_cast<int>(data.size())};
     const int logits_size{batchsize * n_classes * H * W};
     const int out_size{batchsize * H * W};
-    vector<void*> buffs(3);
-    vector<int> res(out_size);
+    vector<void*> buffs(4);
+    vector<float> res(logits_size);
 
     auto context = TrtUnqPtr<IExecutionContext>(engine->createExecutionContext());
     if (!context) {
@@ -211,7 +215,12 @@ vector<int> infer_with_engine(TrtSharedEnginePtr engine, vector<float>& data) {
         cout << "allocate memory failed\n";
         std::abort();
     }
-    state = cudaMalloc(&buffs[2], out_size * sizeof(int));
+    state = cudaMalloc(&buffs[2], logits_size * sizeof(float));
+    if (state) {
+        cout << "allocate memory failed\n";
+        std::abort();
+    }
+    state = cudaMalloc(&buffs[3], out_size * sizeof(int));
     if (state) {
         cout << "allocate memory failed\n";
         std::abort();
@@ -232,10 +241,17 @@ vector<int> infer_with_engine(TrtSharedEnginePtr engine, vector<float>& data) {
 
     context->enqueueV2(&buffs[0], *stream, nullptr);
     // context->enqueue(1, &buffs[0], stream, nullptr);
-    argMaxFunc(buffs[1], buffs[2], batchsize, n_classes, H * W, stream.get());
-
+    argMaxFunc(buffs[1], buffs[3], batchsize, n_classes, H * W, stream.get());
+    // state = cudaMemcpyAsync(
+    //         &res[0], buffs[3], out_size * sizeof(int),
+    //         cudaMemcpyDeviceToHost, *stream);
+    if (state) {
+        cout << "transmit to host failed \n";
+        std::abort();
+    }
+    // save uncertainty
     state = cudaMemcpyAsync(
-            &res[0], buffs[2], out_size * sizeof(int),
+            &res[0], buffs[2], logits_size * sizeof(float),
             cudaMemcpyDeviceToHost, *stream);
     if (state) {
         cout << "transmit to host failed \n";
@@ -247,7 +263,8 @@ vector<int> infer_with_engine(TrtSharedEnginePtr engine, vector<float>& data) {
     cudaFree(buffs[0]);
     cudaFree(buffs[1]);
     cudaFree(buffs[2]);
-
+    cudaFree(buffs[3]);
+    
     return res;
 }
 
@@ -271,8 +288,8 @@ void test_fps_with_engine(TrtSharedEnginePtr engine) {
         cout << "create execution context failed\n";
         std::abort();
     }
-
-    vector<void*> buffs(3);
+    // change to 4 buffers for bayes
+    vector<void*> buffs(4);
     cudaError_t state;
     state = cudaMalloc(&buffs[0], in_size * sizeof(float));
     if (state) {
@@ -284,13 +301,21 @@ void test_fps_with_engine(TrtSharedEnginePtr engine) {
         cout << "allocate memory failed\n";
         std::abort();
     }
-    state = cudaMalloc(&buffs[2], out_size * sizeof(int));
+    // uncomment for bayes
+    state = cudaMalloc(&buffs[2], logits_size * sizeof(float));
     if (state) {
         cout << "allocate memory failed\n";
         std::abort();
     }
-
+    // change to 3 for bayes
+    state = cudaMalloc(&buffs[3], out_size * sizeof(int));
+    if (state) {
+        cout << "allocate memory failed\n";
+        std::abort();
+    }
     cout << "\ntest with cropsize of (" << iH << ", " << iW << ") ...\n";
+    cout << "\ntest with batch of (" << batchsize  << ") ...\n";
+    cout << "\ntest with insize of (" << in_size  << ") ...\n";
     auto start = std::chrono::steady_clock::now();
     const int n_loops{1000};
     for (int i{0}; i < n_loops; ++i) {

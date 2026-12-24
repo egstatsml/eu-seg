@@ -121,7 +121,7 @@ void run_with_trt(vector<string> args) {
     Dims3 i_dims = static_cast<Dims3&&>(
         engine->getBindingDimensions(engine->getBindingIndex("input_image")));
     Dims3 o_dims = static_cast<Dims3&&>(
-        engine->getBindingDimensions(engine->getBindingIndex("preds")));
+        engine->getBindingDimensions(engine->getBindingIndex("logits")));
     const int iH{i_dims.d[2]}, iW{i_dims.d[3]};
     const int oH{o_dims.d[2]}, oW{o_dims.d[3]};
 
@@ -131,28 +131,47 @@ void run_with_trt(vector<string> args) {
     read_data(args[2], &data[0], iH, iW, orgH, orgW);
 
     // call engine
-    vector<int> res = infer_with_engine(engine, data);
+    vector<float> res = infer_with_engine(engine, data);
+
+    // // generate colored out
+    // vector<vector<uint8_t>> color_map = get_color_map();
+    // Mat pred(cv::Size(oW, oH), CV_8UC3);
+    // int idx{0};
+    // for (int i{0}; i < oH; ++i) {
+    //     uint8_t *ptr = pred.ptr<uint8_t>(i);
+    //     for (int j{0}; j < oW; ++j) {
+    //         ptr[0] = color_map[res[idx]][0];
+    //         ptr[1] = color_map[res[idx]][1];
+    //         ptr[2] = color_map[res[idx]][2];
+    //         ptr += 3;
+    //         ++idx;
+    //     }
+    // }
 
     // generate colored out
-    vector<vector<uint8_t>> color_map = get_color_map();
-    Mat pred(cv::Size(oW, oH), CV_8UC3);
-    int idx{0};
-    for (int i{0}; i < oH; ++i) {
-        uint8_t *ptr = pred.ptr<uint8_t>(i);
-        for (int j{0}; j < oW; ++j) {
-            ptr[0] = color_map[res[idx]][0];
-            ptr[1] = color_map[res[idx]][1];
-            ptr[2] = color_map[res[idx]][2];
-            ptr += 3;
-            ++idx;
-        }
-    }
+    // vector<vector<uint8_t>> color_map = get_color_map();
+    Mat pred(res);//, cv::Size(oW, oH), CV_32FC(19));
+    // int idx{0};
+    // for (int i{0}; i < oH; ++i) {
+    //     uint32_t *ptr = pred.ptr<uint32_t>(i);
+    //     for (int j{0}; j < oW; ++j) {
+    //         for (int k{0}; j < 19; ++k) {
 
+
+    //         ptr += 3;
+    //         ++idx;
+    //     }
+    // }
+
+
+    
     // resize back and save
-    if ((orgH != oH) || (orgW != oW)) {
-        cv::resize(pred, pred, cv::Size(orgW, orgH), cv::INTER_CUBIC);
-    }
-    cv::imwrite(args[3], pred);
+    // if ((orgH != oH) || (orgW != oW)) {
+    //     cv::resize(pred, pred, cv::Size(orgW, orgH), cv::INTER_CUBIC);
+    // }
+    // cv::imwrite(args[3], pred);
+    cv::FileStorage file(args[3], cv::FileStorage::WRITE);
+    file << "uncertainty" << pred;
 }
 
 
