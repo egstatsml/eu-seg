@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 
 # most of the code from https://github.com/yassouali/pytorch-segmentation
+import logging
+from itertools import chain
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from itertools import chain
-import logging
 
 
 def initialize_weights(*models):

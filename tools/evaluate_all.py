@@ -4,34 +4,28 @@
 import sys
 
 sys.path.insert(0, ".")
+import argparse
+import logging
+import math
 import os
 import os.path as osp
-import logging
-import argparse
-import math
-from tabulate import tabulate
 
-from tqdm import tqdm
+import cv2
 import numpy as np
 import pandas as pd
-import cv2
-
 import torch
+import torch.distributed as dist
 import torch.nn as nn
 import torch.nn.functional as F
-import torch.distributed as dist
-
-from lib.models import model_factory
-from configs import set_cfg_from_file
-from lib.logger import setup_logger
-from lib.data import get_data_loader
-
-import tensorrt as trt
-
-import torch
-import tensorrt as trt
-
+from tabulate import tabulate
 from torchvision.transforms import Resize
+from tqdm import tqdm
+
+import tensorrt as trt
+from configs import set_cfg_from_file
+from lib.data import get_data_loader
+from lib.logger import setup_logger
+from lib.models import model_factory
 
 
 class TRTModule:

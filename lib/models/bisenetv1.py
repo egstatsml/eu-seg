@@ -5,11 +5,11 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torchvision
+from torch.nn import BatchNorm2d
 
 from lib.models.adf import ADFSoftmax
-from .resnet import Resnet18
 
-from torch.nn import BatchNorm2d
+from .resnet import Resnet18
 
 
 class ConvBNReLU(nn.Module):

@@ -5,22 +5,21 @@ import sys
 sys.path.insert(0, ".")
 import argparse
 import math
+import time
+from collections import namedtuple
+
+import cv2
+import numpy as np
+import scipy
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import torch.onnx
 from PIL import Image
-import numpy as np
-import cv2
-import scipy
 
 import lib.data.transform_cv2 as T
-from lib.models import model_factory
 from configs import set_cfg_from_file
-
-from collections import namedtuple
-
-import torch.onnx
-import time
+from lib.models import model_factory
 
 # args
 parse = argparse.ArgumentParser()

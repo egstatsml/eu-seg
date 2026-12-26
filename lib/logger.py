@@ -1,9 +1,9 @@
 #!/usr/bin/python
 # -*- encoding: utf-8 -*-
 
+import logging
 import os.path as osp
 import time
-import logging
 
 import torch.distributed as dist
 

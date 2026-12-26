@@ -6,8 +6,8 @@ sys.path.insert(0, ".")
 
 import torch
 
-from lib.models import model_factory
 from configs import set_cfg_from_file
+from lib.models import model_factory
 
 torch.set_grad_enabled(False)
 

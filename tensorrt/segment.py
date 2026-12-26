@@ -1,14 +1,14 @@
+import argparse
+import logging
 import os
 import os.path as osp
+
 import cv2
 import numpy as np
-import logging
-import argparse
+import pycuda.autoinit
+import pycuda.driver as cuda
 
 import tensorrt as trt
-import pycuda.driver as cuda
-import pycuda.autoinit
-
 
 parser = argparse.ArgumentParser()
 subparsers = parser.add_subparsers(dest="command")

@@ -4,30 +4,30 @@
 import sys
 
 sys.path.insert(0, ".")
+import argparse
+import logging
 import os
 import os.path as osp
 import random
-import logging
 import time
-import argparse
+
 import numpy as np
-from tabulate import tabulate
-
 import torch
-import torch.nn as nn
-import torch.distributed as dist
-from torch.utils.data import DataLoader
 import torch.cuda.amp as amp
+import torch.distributed as dist
+import torch.nn as nn
+from evaluate import eval_model
+from tabulate import tabulate
+from torch.utils.data import DataLoader
 
-from lib.models import model_factory
 from configs import set_cfg_from_file
 from lib.data import get_data_loader
-from evaluate import eval_model
+from lib.logger import print_log_msg, setup_logger
+from lib.lr_scheduler import WarmupOnlyLrScheduler, WarmupPolyLrScheduler
+from lib.meters import AvgMeter, TimeMeter
+from lib.models import model_factory
 from lib.ohem_ce_loss import OhemCELoss
-from lib.lr_scheduler import WarmupPolyLrScheduler, WarmupOnlyLrScheduler
-from lib.meters import TimeMeter, AvgMeter
-from lib.logger import setup_logger, print_log_msg
-from tools.format_state import format_state_params, add_mean_var_to_state
+from tools.format_state import add_mean_var_to_state, format_state_params
 
 torch.autograd.set_detect_anomaly(True)
 ## fix all random seeds

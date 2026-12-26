@@ -1,23 +1,27 @@
+import time
+
+import numpy as np
 import torch
 from torch import nn
 
-import numpy as np
-
 
 class ADFSoftmax(nn.Module):
-    def __init__(self, dim=1, max_variance=8.0, expm1_threshold=0.5, min_variance=1e-6):
-        super().__init__()
+    def __init__(self, dim=1, min_variance=1e-6):
+        super(ADFSoftmax, self).__init__()
         self.dim = dim
-        self.max_variance = max_variance  # keeps exp(s2) finite in FP16
-        self.expm1_threshold = expm1_threshold
+        self.min_variance = min_variance
 
-        def expm1(self, x, eps=1e-2):
-            small = torch.abs(x) < eps
+    def keep_variance(self, x):
+        return torch.clamp(x, min=self.min_variance, max=None)
+
+    def expm1(self, x, eps=1e-2):
+        small = torch.abs(x) < eps
 
         # 5th-order Taylor series
         taylor = x * (
             1 + x * (0.5 + x * (1.0 / 6.0 + x * (1.0 / 24.0 + x * (1.0 / 120.0))))
         )
+
         return torch.where(small, taylor, torch.exp(x) - 1.0)
 
     def forward(
@@ -41,5 +45,5 @@ class ADFSoftmax(nn.Module):
             # y_j also appears in the denominator: Cov(y_j, d) = Var(y_j)
             rel = rel - 2.0 * w * cv2_j / mu_d
             var = mean * mean * rel  # [34]: (mu_j/mu_d)^2 (CV_j^2 + CV_d^2)
-            var = self.keep_variance(s2)
+        var = self.keep_variance(s2)
         return mean, var

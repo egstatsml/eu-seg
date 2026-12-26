@@ -3,29 +3,27 @@ import sys
 sys.path.insert(0, ".")
 import argparse
 import math
+import os
+import pathlib
+import shutil
+from collections import namedtuple
+from os import path as osp
+
+import cv2
+import matplotlib.pyplot as plt
+import mmcv
+import numpy as np
+import scipy
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image
-import numpy as np
-import cv2
-import scipy
-from os import path as osp
-import os
-import pathlib
-import shutil
-import pathlib
 
 import lib.data.transform_cv2 as T
+from configs import set_cfg_from_file
+from lib.data.palettes import get_palette
 from lib.models import model_factory
 from lib.models.adf import ADFSoftmax
-from lib.data.palettes import get_palette
-from configs import set_cfg_from_file
-import matplotlib.pyplot as plt
-
-from collections import namedtuple
-
-import mmcv
 
 
 def show_result(

@@ -1,5 +1,5 @@
 from .bisenetv1 import BiSeNetV1
-from .bisenetv2 import BiSeNetV2, BayesBiSeNetV2
+from .bisenetv2 import BayesBiSeNetV2, BiSeNetV2
 from .enet import ENet
 from .pidnet import PIDNet
 

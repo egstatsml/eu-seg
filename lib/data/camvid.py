@@ -3,16 +3,18 @@
 https://github.com/XuJiacong/PIDNet/blob/main/datasets/camvid.py
 """
 
+import json
 import os
 import os.path as osp
-import json
 
-import torch
-import torch.nn.functional as F
-from torch.utils.data import Dataset, DataLoader
-import torch.distributed as dist
 import cv2
+import matplotlib.pyplot as plt
 import numpy as np
+import torch
+import torch.distributed as dist
+import torch.nn.functional as F
+from PIL import Image
+from torch.utils.data import DataLoader, Dataset
 
 import lib.data.transform_cv2 as T
 from lib.data.base_dataset import BaseDataset
@@ -49,13 +51,22 @@ class CamVid(BaseDataset):
         label = np.ones(color_map.shape[:2]) * self.lb_ignore
         for i, v in enumerate(self.color_list):
             label[(color_map == v).sum(2) == 3] = i
+            # print(np.sum(label == i))
         # label = F.one_hot(label, self.n_cats).numpy()
         return label.astype(np.uint8)
 
     def get_image(self, impth, lbpth):
+        # img = np.array(
+        #     Image.open(impth).convert('RGB'))
+        # label = np.array(
+        #     Image.open(os.path.join(lbpth)).convert('BGR'))
         img = cv2.imread(impth)[:, :, ::-1].copy()
-        label = cv2.imread(lbpth)[:, :, ::-1].copy()
+        label = cv2.imread(lbpth)[:, :, :].copy()
+        # print(label)
+        # print(img)
+
         label = self.color2label(label)
+        print(np.min(label))
         return img, label
 
     # def __getitem__(self, idx):
