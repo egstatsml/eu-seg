@@ -2,7 +2,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.utils.model_zoo as modelzoo
-from bayesian_torch.layers import Conv2dReparameterization, Conv2dFlipout
+from bayesian_torch.layers import Conv2dFlipout, Conv2dReparameterization
+
 from lib.models.adf import ADFSoftmax
 
 backbone_url = (

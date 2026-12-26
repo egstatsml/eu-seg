@@ -2,11 +2,13 @@
 # Written by Jiacong Xu (jiacong.xu@tamu.edu)
 # modified by Ethan
 # ------------------------------------------------------------------------------
+import logging
+import time
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import time
-import logging
+
 from lib.models.adf import ADFSoftmax
 
 BatchNorm2d = nn.BatchNorm2d

@@ -1,6 +1,6 @@
+import argparse
 import os
 import os.path as osp
-import argparse
 
 
 def gen_coco():

@@ -1,7 +1,8 @@
 import math
+
 import torch
-from torch.utils.data.sampler import Sampler
 import torch.distributed as dist
+from torch.utils.data.sampler import Sampler
 
 
 class RepeatedDistSampler(Sampler):

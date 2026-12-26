@@ -1,15 +1,15 @@
 #!/usr/bin/python
 # -*- encoding: utf-8 -*-
 
+import json
 import os
 import os.path as osp
-import json
 
-import torch
-from torch.utils.data import Dataset, DataLoader
-import torch.distributed as dist
 import cv2
 import numpy as np
+import torch
+import torch.distributed as dist
+from torch.utils.data import DataLoader, Dataset
 
 import lib.data.transform_cv2 as T
 from lib.data.base_dataset import BaseDataset

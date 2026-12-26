@@ -1,15 +1,15 @@
 #!/usr/bin/python
 # -*- encoding: utf-8 -*-
 
+import json
 import os
 import os.path as osp
-import json
 
-import torch
-from torch.utils.data import Dataset, DataLoader
-import torch.distributed as dist
 import cv2
 import numpy as np
+import torch
+import torch.distributed as dist
+from torch.utils.data import DataLoader, Dataset
 
 
 class BaseDataset(Dataset):
@@ -47,6 +47,7 @@ class BaseDataset(Dataset):
             im_lb = self.trans_func(im_lb)
         im_lb = self.to_tensor(im_lb)
         img, label = im_lb["im"], im_lb["lb"]
+        # print(torch.min(label))
         return img.detach(), label.unsqueeze(0).detach()
 
     def get_image(self, impth, lbpth):
@@ -59,8 +60,8 @@ class BaseDataset(Dataset):
 
 
 if __name__ == "__main__":
-    from tqdm import tqdm
     from torch.utils.data import DataLoader
+    from tqdm import tqdm
 
     ds = CityScapes("./data/", mode="val")
     dl = DataLoader(ds, batch_size=4, shuffle=True, num_workers=4, drop_last=True)

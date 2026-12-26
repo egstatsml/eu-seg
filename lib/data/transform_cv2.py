@@ -1,11 +1,12 @@
 #!/usr/bin/python
 # -*- encoding: utf-8 -*-
 
-import random
-import math
 
-import numpy as np
+import math
+import random
+
 import cv2
+import numpy as np
 import torch
 
 
@@ -137,6 +138,24 @@ class ToTensor(object):
         mean = torch.as_tensor(self.mean, dtype=dtype, device=device)[:, None, None]
         std = torch.as_tensor(self.std, dtype=dtype, device=device)[:, None, None]
         im = im.sub_(mean).div_(std).clone()
+        if not lb is None:
+            lb = torch.from_numpy(lb.astype(np.int64).copy()).clone()
+        return dict(im=im, lb=lb)
+
+
+class ENetToTensor(object):
+    """
+    For Enet will just scale to [0, 1]
+    """
+
+    def __init__(self):
+        pass
+
+    def __call__(self, im_lb):
+        im, lb = im_lb["im"], im_lb["lb"]
+        im = im.transpose(2, 0, 1).astype(np.float32)
+        im = im.astype(np.float32)
+        im = torch.from_numpy(im).div_(255)
         if not lb is None:
             lb = torch.from_numpy(lb.astype(np.int64).copy()).clone()
         return dict(im=im, lb=lb)

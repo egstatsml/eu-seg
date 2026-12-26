@@ -2,18 +2,19 @@ import sys
 
 sys.path.insert(0, ".")
 import argparse
+import time
+
+import cv2
+import numpy as np
 import torch
+import torch.multiprocessing as mp
 import torch.nn as nn
 import torch.nn.functional as F
-import torch.multiprocessing as mp
-import time
 from PIL import Image
-import numpy as np
-import cv2
 
 import lib.data.transform_cv2 as T
-from lib.models import model_factory
 from configs import set_cfg_from_file
+from lib.models import model_factory
 
 torch.set_grad_enabled(False)
 
