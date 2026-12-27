@@ -149,10 +149,6 @@ class segmenthead(nn.Module):
             # time.sleep(10)
             if self.prob:
                 out, var = self.adf_softmax(out, var)
-                print(torch.sum(torch.isnan(var)).cpu().numpy())
-                print(var)
-                time.sleep(10)
-                # print('here')
             if self.scale_factor is not None:
                 height = x.shape[-2] * self.scale_factor
                 width = x.shape[-1] * self.scale_factor
@@ -644,7 +640,6 @@ class PIDNet(nn.Module):
                 nn.init.constant_(m.bias, 0)
 
     def get_params(self):
-
         def add_param_to_list(mod, wd_params, nowd_params):
             for param in mod.parameters():
                 if param.dim() == 1:

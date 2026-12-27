@@ -168,6 +168,7 @@ class BottleNeck(nn.Module):
             )  # , output_size=output_size)
         elif self.downsample:
             identity, idx = self.pool(identity)
+
         """
         if self.pad > 0:
             if self.pad % 2 == 0 : pad = (0, 0, 0, 0, self.pad//2, self.pad//2)
@@ -347,7 +348,6 @@ class ENet(BaseModel):
                 module.eval()
 
     def get_params(self):
-
         def add_param_to_list(mod, wd_params, nowd_params):
             for param in mod.parameters():
                 if param.dim() == 1:

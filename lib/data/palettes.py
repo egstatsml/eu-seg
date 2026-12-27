@@ -26,6 +26,40 @@ def cityscapes_classes():
     ]
 
 
+def camvid_classes():
+    """Cityscapes class names for external use."""
+    return [
+        "cyclist",
+        "building",
+        "car",
+        "pole",
+        "fence",
+        "padestrian",
+        "road",
+        "sidewalk",
+        "sign/symbol",
+        "sky",
+        "tree",
+    ]
+
+
+def camvid_palette():
+    """Cityscapes palette for external use."""
+    return [
+        [119, 11, 32],
+        [70, 70, 70],
+        [0, 0, 142],
+        [153, 153, 153],
+        [190, 153, 153],
+        [70, 130, 180],
+        [128, 64, 128],
+        [244, 35, 232],
+        [220, 220, 0],
+        [70, 130, 180],
+        [107, 142, 35],
+    ]
+
+
 def ade_classes():
     """ADE20K class names for external use."""
     return [
@@ -448,6 +482,31 @@ def isaid_classes():
 def stare_classes():
     """stare class names for external use."""
     return ["background", "vessel"]
+
+
+def cityscapes_palette():
+    """Cityscapes palette for external use."""
+    return [
+        [128, 64, 128],
+        [244, 35, 232],
+        [70, 70, 70],
+        [102, 102, 156],
+        [190, 153, 153],
+        [153, 153, 153],
+        [250, 170, 30],
+        [220, 220, 0],
+        [107, 142, 35],
+        [152, 251, 152],
+        [70, 130, 180],
+        [220, 20, 60],
+        [255, 0, 0],
+        [0, 0, 142],
+        [0, 0, 70],
+        [0, 60, 100],
+        [0, 80, 100],
+        [0, 0, 230],
+        [119, 11, 32],
+    ]
 
 
 def cityscapes_palette():
@@ -901,6 +960,7 @@ def stare_palette():
 
 dataset_aliases = {
     "cityscapes": ["cityscapes"],
+    "camvid": ["camvid"],
     "ade": ["ade", "ade20k"],
     "voc": ["voc", "pascal_voc", "voc12", "voc12aug"],
     "loveda": ["loveda"],
@@ -941,14 +1001,18 @@ def get_classes(dataset):
 
 def get_palette(dataset):
     """Get class palette (RGB) of a dataset."""
-    if dataset.lower() == "enetcityscapes":
+    # if dataset.lower() == 'enetcityscapes':
+    if "city" in dataset.lower():
         dataset = "cityscapes"
+    if dataset.lower() == "pidnetcamvid":
+        dataset = "camvid"
     alias2name = {}
     for name, aliases in dataset_aliases.items():
         for alias in aliases:
             alias2name[alias] = name
 
-    if mmcv.is_str(dataset):
+    # if mmcv.is_str(dataset):
+    if isinstance(dataset, str):
         if dataset in alias2name:
             labels = eval(alias2name[dataset] + "_palette()")
         else:

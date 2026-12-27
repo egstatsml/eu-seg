@@ -363,12 +363,12 @@ for i in range(19):
     plt.clf()
 
 # class conditional standard deviation for class of interest
-s_std_class = torch.sqrt(s_var[0, 4, :, :])
-plt.imshow(torch.squeeze(s_var_class).cpu().numpy())
-ax = plt.gca()
-ax.set_axis_off()
-plt.savefig(osp.join(decision_dir, f"std_class.png"), bbox_inches="tight", pad_inches=0)
-plt.clf()
+# s_std_class = torch.sqrt(s_var[0, 4, :, :])
+# plt.imshow(torch.squeeze(s_var_class).cpu().numpy())
+# ax = plt.gca()
+# ax.set_axis_off()
+# plt.savefig(osp.join(decision_dir, f"std_class.png"), bbox_inches="tight", pad_inches=0)
+# plt.clf()
 
 # lets also get the gaussian entropy here
 decision_gaussian_entropy = (

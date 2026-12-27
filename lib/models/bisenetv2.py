@@ -2,8 +2,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.utils.model_zoo as modelzoo
-from bayesian_torch.layers import Conv2dFlipout, Conv2dReparameterization
 
+# from bayesian_torch.layers import Conv2dReparameterization, Conv2dFlipout
 from lib.models.adf import ADFSoftmax
 
 backbone_url = (
@@ -354,7 +354,7 @@ class SegmentHead(nn.Module):
         if self.aux:
             # if is  an aux layer, need to return just the logit
             aux_out = self.upsample(feat)
-            return aux_out
+            return aux_out, None
         # otherwise we aren't in an auxilliary layer, and we are on the output of the model
         # and either want to return the output logit, or the output probability
         elif return_var:
@@ -504,7 +504,6 @@ class BiSeNetV2(nn.Module):
                 child.load_state_dict(state[name], strict=True)
 
     def get_params(self):
-
         def add_param_to_list(mod, wd_params, nowd_params):
             for param in mod.parameters():
                 if param.dim() == 1:
@@ -564,7 +563,6 @@ class BayesBiSeNetV2(nn.Module):
                 child.load_state_dict(state[name], strict=True)
 
     def get_params(self):
-
         def add_param_to_list(mod, wd_params, nowd_params, force_no_wd=False):
             for param in mod.parameters():
                 if param.dim() == 1 or force_no_wd:

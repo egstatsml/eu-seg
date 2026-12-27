@@ -200,6 +200,7 @@ class ENetCamVid(data.Dataset):
 
         if self.label_transform is not None:
             label = self.label_transform(label)
+
         label = label.argmax(dim=0).long()
         return img, label
 

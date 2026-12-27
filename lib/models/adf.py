@@ -6,10 +6,11 @@ from torch import nn
 
 
 class ADFSoftmax(nn.Module):
-    def __init__(self, dim=1, min_variance=1e-6):
-        super(ADFSoftmax, self).__init__()
+    def __init__(self, dim=1, max_variance=8.0, expm1_threshold=0.5, min_variance=1e-6):
+        super().__init__()
         self.dim = dim
         self.min_variance = min_variance
+        self.expm1_threshold = expm1_threshold
 
     def keep_variance(self, x):
         return torch.clamp(x, min=self.min_variance, max=None)
@@ -20,7 +21,6 @@ class ADFSoftmax(nn.Module):
         taylor = x * (
             1 + x * (0.5 + x * (1.0 / 6.0 + x * (1.0 / 24.0 + x * (1.0 / 120.0))))
         )
-
         return torch.where(small, taylor, torch.exp(x) - 1.0)
 
     def forward(self, mu: torch.Tensor, s2: torch.Tensor):

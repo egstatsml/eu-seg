@@ -166,7 +166,6 @@ class PIDNetCityScapes(BaseDataset):
         ignore_label=255,
         base_size=2048,
         crop_size=(512, 1024),
-        eval_size=(512, 1024),
         # crop_size=(1024, 2048),
         scale_factor=16,
         mean=[0.485, 0.456, 0.406],
@@ -181,7 +180,6 @@ class PIDNetCityScapes(BaseDataset):
             mean,
             std,
         )
-
         # self.crop_size = [1024, 2048]
         self.root = root
         self.list_path = list_path
